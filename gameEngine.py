@@ -1,7 +1,7 @@
+#!/usr/bin/env python3
 # Main game engine file to build other cell based games
 from random import random
 import getch
-
 
 class gameObj:
     # Make cell list immutable?
@@ -32,11 +32,11 @@ class gameObj:
         # TODO make this part more readable
         rows = [self.cellList[i * self.sizex:(i + 1) * self.sizex] for i in
             range((len(self.cellList) + self.sizex - 1) // self.sizex )]
-        
+
         # Combine rows into one string
         for row in range(len(rows)):
             rows[row] = "".join(map(str, rows[row]))
-            
+
         self.rows = rows
         #self.renderedString = " \033[0m\n".join(rows) + " \033[0m"
 
@@ -45,21 +45,23 @@ class gameObj:
         # Convert x,y to index
         cellIndex = y * self.sizex + x
         return self.cellList[cellIndex]
- 
-        
-    def editCell(self, x, y, selection=None, marker=None, resetMarker = False):
+
+
+    def editCell(self, x, y, selection=None, marker=None, reset=False):
         # Function to edit the various values of each cell to an arbitrary value
         cell = self.returnCell(x, y)
         if not selection == None:
-            # If selection is None, then dont change the 
+            # If selection is None, then dont change the
             cell.selected = selection
-            
+
         if not marker == None:
-            cell.marker = marker    
-        elif resetMarker:
+            cell.marker = marker
+
+        if reset:
             cell.marker = cell.defaultMarker
-            
-            
+            cell.color  = ""
+
+
     def toggleCell(self, x, y):
         # Function shorthand for flipping a 1 bit cell
         cell = self.returnCell(x, y)
@@ -77,12 +79,20 @@ class gameObj:
             if cell.selected != cell.solvedState:
                 return False
         return True
-        
-        
+
+    def moveCursor(self, x, y):
+        x += self.cursor.x
+        y += self.cursor.y
+        if self.sizex > x and x >= 0:
+            self.cursor.x = x
+        if self.sizey > y and y >= 0:
+            self.cursor.y = y
+
+
     class cursor:
         x = 0
         y = 0
-        
+
         def returnKey(self):
             key = getch.getch()
             if key == '\x1b':
@@ -94,7 +104,7 @@ class gameObj:
             else:
                 return key
 
-        
+
     class Cell:
         def __init__(self, x, y, solvedState, defaultMarker="██"):
             self.x = x
@@ -103,20 +113,22 @@ class gameObj:
                               # games that have more than 1 bit of selection
             self.solvedState = solvedState # The correct state of the cell
                                            # True for filled in
-            self.marker = defaultMarker # What string to use when printing this 
+            self.marker = defaultMarker # What string to use when printing this
                                         # cell
             self.defaultMarker = defaultMarker # What marker to revert to
-            
+            self.color = "" # Additional color codes to apply
+
 
         def __str__(self):
-            #if self.selected:
             if self.selected:
-                coloredMarker = "\033[90;40m" + self.marker
-            # elif selected = 1 .... set color
+                coloredMarker = f"\033[{self.color};90;40m{self.marker}"
+            elif not self.selected:
+                coloredMarker = f"\033[{self.color};97;40m{self.marker}"
             else:
-                coloredMarker = "\033[97;40m" + self.marker
+                # For multi bit selections use selection as color code
+                coloredMarker = f"\033[{self.selected};40m{self.marker}"
             return coloredMarker
-            
+
 #        def __bool__(self):
 #            return self.selected
 
@@ -125,5 +137,5 @@ class gameObj:
 #    # For testing
 #    game = gameObj(5,5)
 #    game.genRandom()
-    
-    
+
+
